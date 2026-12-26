@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/* Coffee shop colors: use as bg-coffee, text-espresso, bg-cream... */
+@theme {
+  --color-espresso: #2b1810;
+  --color-coffee: #6f4e37;
+  --color-latte: #b89f8a;
+  --color-cream: #f5ede4;
+  --color-danger: #9a2f1f;
+}
+
+/* Default style for the whole app */
+@layer base {
+  body {
+    @apply bg-cream text-espresso;
+  }
+
+  h1 {
+    @apply text-3xl font-bold;
+  }
+}
+
+/* Shared styles that many pages use */
+@layer components {
+  .card {
+    @apply rounded-xl bg-white p-8;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-latte p-3;
+  }
+
+  .btn {
+    @apply cursor-pointer rounded-lg bg-coffee px-5 py-3 text-white disabled:opacity-60;
+  }
+  .btn-light {
+    @apply cursor-pointer rounded-lg border border-latte bg-white px-3 py-2 text-espresso hover:bg-cream;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #2b1810;
+  background: #f5ede4;
+}
+
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.card {
+  width: 100%;
+  max-width: 380px;
+  display: grid;
+  gap: 10px;
+  padding: 32px;
+  background: #ffffff;
+  border-radius: 12px;
+}
+
+.card h1,
+.card p {
+  margin: 0;
+}
+
+input {
+  padding: 12px;
+  font-size: 16px;
+  border: 1px solid #b89f8a;
+  border-radius: 8px;
+}
+
+button {
+  padding: 12px 20px;
+  font-size: 16px;
+  color: #ffffff;
+  background: #6f4e37;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.card button {
+  margin-top: 8px;
+}
+
+.error {
+  color: #9a2f1f;
+}
+
+.page {
+  padding: 32px;
+}
+
+.center {
+  padding: 32px;
+  text-align: center;
+}
