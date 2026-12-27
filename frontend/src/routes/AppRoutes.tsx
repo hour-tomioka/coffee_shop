@@ -8,6 +8,7 @@ import QueuePage from "../pages/cashier/QueuePage";
 import AdminLayout from "../layouts/AdminLayout";
 import CashierLayout from "../layouts/CashierLayout";
 import MenuPage from "../pages/admin/MenuPage";
+import SettingsPage from "../pages/SettingsPage";
 
 function Home() {
   const { staff, loading } = useAuth();
@@ -37,6 +38,8 @@ export default function AppRoutes() {
         <Route element={<CashierLayout />}>
           <Route path="/pos" element={<PosPage />} />
           <Route path="/queue" element={<QueuePage />} />
+          {/* Both roles: cashiers see only "My account" */}
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
 

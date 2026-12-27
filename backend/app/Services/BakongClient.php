@@ -50,6 +50,75 @@ class BakongClient
     }
 
     /**
+     * Check the shop can use Bakong: the service is up, the account
+     * exists and the token works. Never returns the token.
+     *
+     * @return array{ok: bool, checks: array<int, array{name: string, ok: bool, message: string}>}
+     */
+    public function testConnection(): array
+    {
+        if (! $this->isConfigured()) {
+            return ['ok' => false, 'checks' => [[
+                'name' => 'Settings',
+                'ok' => false,
+                'message' => 'Add BAKONG_TOKEN and BAKONG_ACCOUNT_ID to the backend .env file.',
+            ]]];
+        }
+
+        $base = config('services.bakong.test_mode')
+            ? Constants::BAKONG_API_SIT_BASE_URL
+            : Constants::BAKONG_API_BASE_URL;
+
+        $checks = [];
+
+        try {
+            // 1. Does the shop's Bakong account exist? (needs no token)
+            $account = Http::acceptJson()->timeout(10)
+                ->post($base.'/v1/check_bakong_account', ['accountId' => config('services.bakong.account_id')]);
+
+            if ($account->status() === 503 || $account->json('errorCode') === 20) {
+                return ['ok' => false, 'checks' => [[
+                    'name' => 'Bakong service',
+                    'ok' => false,
+                    'message' => 'Bakong is down right now. Try again later.',
+                ]]];
+            }
+
+            $checks[] = [
+                'name' => 'Bakong account',
+                'ok' => $account->json('responseCode') === 0,
+                'message' => $account->json('responseCode') === 0
+                    ? 'The account exists.'
+                    : 'Bakong does not know this account. Check BAKONG_ACCOUNT_ID in .env.',
+            ];
+
+            // 2. Is the token accepted? Ask about a payment that cannot
+            // exist: "not found" means the token works.
+            $token = Http::withToken(config('services.bakong.token'))->acceptJson()->timeout(10)
+                ->post($base.'/v1/check_transaction_by_md5', ['md5' => md5('connection-test-'.microtime())]);
+
+            $tokenOk = $token->successful() && $token->json('responseCode') !== null;
+            $checks[] = [
+                'name' => 'API token',
+                'ok' => $tokenOk,
+                'message' => $tokenOk
+                    ? 'The token works.'
+                    : ($token->status() === 401 || $token->status() === 403
+                        ? 'Bakong refused the token. Renew it at api-bakong.nbc.gov.kh.'
+                        : 'Bakong answered with an error ('.$token->status().'). Try again later.'),
+            ];
+        } catch (ConnectionException) {
+            return ['ok' => false, 'checks' => [[
+                'name' => 'Internet',
+                'ok' => false,
+                'message' => 'Cannot reach Bakong. Check the internet connection.',
+            ]]];
+        }
+
+        return ['ok' => collect($checks)->every('ok'), 'checks' => $checks];
+    }
+
+    /**
      * Ask Bakong if a KHQR was paid.
      *
      * @return array{status: 'paid'|'pending'|'failed', hash?: string, amount?: float, currency?: string, to?: string}

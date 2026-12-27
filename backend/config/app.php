@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Cambodia time, so "today" and daily order numbers start at midnight
+    'timezone' => env('APP_TIMEZONE', 'Asia/Phnom_Penh'),
 
     /*
     |--------------------------------------------------------------------------

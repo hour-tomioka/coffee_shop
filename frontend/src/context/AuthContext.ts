@@ -6,6 +6,8 @@ export interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<Staff>;
   logout: () => Promise<void>;
+  // Show new details after the staff member edits their own account
+  setStaff: (staff: Staff) => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

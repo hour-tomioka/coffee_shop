@@ -22,6 +22,7 @@ class Staff extends Authenticatable
         'full_name',
         'email',
         'phone',
+        'photo_url',
         'password_hash',
         'is_active',
     ];

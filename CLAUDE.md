@@ -21,7 +21,10 @@
 ## Frontend rules
 - API calls go in `src/api`, types in `src/types`, pages in `src/pages`.
 - Use the colors in `src/index.css`: espresso, coffee, latte, cream, danger,
-  success (green, for paid and ready).
+  success (green, for paid and ready). Charts use chart-cash and chart-khqr
+  for the two payment methods (checked for color blindness).
+- New admin pages go in the `sections` list in `src/layouts/AdminLayout.tsx`.
+- The backend runs on Cambodia time (`Asia/Phnom_Penh` in `config/app.php`).
 - Use the shared animations in `src/index.css` (`animate-rise`, `animate-pop`,
   `animate-slide-in`, `animate-fade-in`, `animate-shake`, `stagger`).
 - Use the shared classes: `card`, `input`, `btn`, `btn-light`, `btn-icon`.
@@ -37,6 +40,9 @@ payroll or loyalty points.
 ## Payment
 - KHQR uses Bakong via `fidele007/bakong-khqr-php` in `app/Services/BakongClient.php`.
 - Bakong settings live in `backend/.env` (`BAKONG_*`). Never print or commit them.
+- The token and account ID stay in `.env` only. Shop name, receipt note, WiFi,
+  exchange rate and QR name/city/minutes can be changed on the Settings page
+  (`settings` table, `app/Services/SettingService.php`); `.env` is the default.
 - An order goes to the queue only after it has a paid transaction.
 
 ## Safety

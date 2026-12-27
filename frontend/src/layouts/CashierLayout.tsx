@@ -1,7 +1,9 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { ClipboardList, Coffee, LogOut, Plus, Settings } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import Avatar from "../components/Avatar";
 import { useAuth } from "../context/AuthContext";
+import { AdminShell } from "./AdminLayout";
 import type { CartLine, Order } from "../types/order";
 
 const links = [
@@ -37,6 +39,61 @@ export default function CashierLayout() {
     month: "long",
   });
 
+  const isAdmin = staff?.role.code === "admin";
+  const onCashierScreen = links.some((link) => link.to === pathname);
+
+  const tabs = (
+    <nav className="flex gap-1 rounded-full bg-white p-1">
+      {links.map(({ to, label, icon: Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) =>
+            `flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold transition-colors duration-200 ${
+              isActive ? "bg-coffee text-white" : "hover:bg-cream"
+            }`
+          }
+        >
+          <Icon size={18} aria-hidden />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+
+  const page = (
+    <main
+      className={isAdmin && !onCashierScreen ? "mx-auto max-w-7xl" : "mt-6"}
+    >
+      {/* A new key on each page makes it animate in */}
+      <div key={pathname} className="animate-rise">
+        <Outlet context={context} />
+      </div>
+    </main>
+  );
+
+  // Admin: the admin side bar, with the cashier tabs on the cashier screens
+  if (isAdmin) {
+    return (
+      <AdminShell>
+        <div className="p-4 lg:p-6">
+          {onCashierScreen && (
+            <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <div>
+                <strong className="block text-lg leading-tight">
+                  Cashier screen
+                </strong>
+                <span className="text-sm">{today}</span>
+              </div>
+              {tabs}
+            </header>
+          )}
+          {page}
+        </div>
+      </AdminShell>
+    );
+  }
+
   return (
     <div className="min-h-screen p-4 lg:p-6 print:hidden">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -52,38 +109,30 @@ export default function CashierLayout() {
           </div>
         </div>
 
-        <nav className="flex gap-1 rounded-full bg-white p-1">
-          {links.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold transition-colors duration-200 ${
-                  isActive ? "bg-coffee text-white" : "hover:bg-cream"
-                }`
-              }
-            >
-              <Icon size={18} aria-hidden />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        {tabs}
 
-        <div className="ml-auto flex items-center gap-3 rounded-full bg-white p-1.5 pl-5">
-          <div className="text-right leading-tight">
+        <div className="ml-auto flex items-center gap-3 rounded-full bg-white p-1.5">
+          <Avatar
+            name={staff?.full_name}
+            photoUrl={staff?.photo_url}
+            size="lg"
+          />
+          <div className="leading-tight">
             <strong className="block">{staff?.full_name}</strong>
             <span className="text-sm">{staff?.role.name}</span>
           </div>
-          {staff?.role.code === "admin" && (
-            <Link
-              to="/admin"
-              className="grid size-11 place-items-center rounded-full transition duration-150 hover:bg-cream active:scale-90"
-              aria-label="Back to Admin"
-              title="Back to Admin"
-            >
-              <Settings size={20} aria-hidden />
-            </Link>
-          )}
+          <Link
+            to="/settings"
+            className={`grid size-11 place-items-center rounded-full transition duration-150 hover:bg-cream active:scale-90 ${
+              pathname === "/settings"
+                ? "bg-coffee text-white hover:bg-coffee"
+                : ""
+            }`}
+            aria-label="Settings"
+            title="Settings"
+          >
+            <Settings size={20} aria-hidden />
+          </Link>
           <button
             className="grid size-11 cursor-pointer place-items-center rounded-full bg-cream transition duration-150 hover:bg-latte/40 active:scale-90"
             onClick={logout}
@@ -95,12 +144,7 @@ export default function CashierLayout() {
         </div>
       </header>
 
-      <main className="mt-6">
-        {/* A new key on each page makes it animate in */}
-        <div key={pathname} className="animate-rise">
-          <Outlet context={context} />
-        </div>
-      </main>
+      {page}
     </div>
   );
 }
