@@ -29,7 +29,10 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen place-items-center p-4">
-      <form className="card grid w-full max-w-sm gap-3" onSubmit={handleSubmit}>
+      <form
+        className="card grid w-full max-w-sm animate-rise gap-3 shadow-xl shadow-coffee/10"
+        onSubmit={handleSubmit}
+      >
         <h1>Coffee Shop POS</h1>
         <p>Log in to continue</p>
 
@@ -56,7 +59,7 @@ export default function LoginPage() {
         />
 
         {error && (
-          <p className="text-danger" role="alert">
+          <p className="animate-shake text-danger" role="alert">
             {error}
           </p>
         )}

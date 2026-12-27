@@ -29,6 +29,20 @@ class MenuItemController extends Controller
         return response()->json($menuItem);
     }
 
+    // Save a photo from the admin's computer and return its link.
+    // The form then saves this link in picture_url like a typed link.
+    public function uploadImage(Request $request): JsonResponse
+    {
+        $request->validate([
+            'image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $path = $request->file('image')->store('menu-items', 'public');
+
+        // A full link (http://...), so it passes the picture_url check
+        return response()->json(['url' => asset('storage/'.$path)], 201);
+    }
+
     private function validated(Request $request, ?MenuItem $menuItem = null): array
     {
         $uniqueCode = Rule::unique('menu_items', 'code');

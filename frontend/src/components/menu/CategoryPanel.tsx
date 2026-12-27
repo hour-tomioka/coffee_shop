@@ -83,7 +83,7 @@ export default function CategoryPanel({ categories, onSaved }: Props) {
       </form>
 
       {error && (
-        <p className="mt-2 text-danger" role="alert">
+        <p className="mt-2 animate-shake text-danger" role="alert">
           {error}
         </p>
       )}
@@ -92,7 +92,7 @@ export default function CategoryPanel({ categories, onSaved }: Props) {
         {categories.map((category) => (
           <li
             key={category.category_id}
-            className="flex items-center gap-2 py-2"
+            className="flex animate-fade-in items-center gap-2 py-2"
           >
             <span
               className={`flex-1 ${category.is_active ? "" : "line-through opacity-60"}`}

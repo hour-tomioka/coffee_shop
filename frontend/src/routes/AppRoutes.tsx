@@ -4,7 +4,9 @@ import { useAuth } from "../context/AuthContext";
 import DashboardPage from "../pages/admin/DashboardPage";
 import LoginPage from "../pages/auth/LoginPage";
 import PosPage from "../pages/cashier/PosPage";
+import QueuePage from "../pages/cashier/QueuePage";
 import AdminLayout from "../layouts/AdminLayout";
+import CashierLayout from "../layouts/CashierLayout";
 import MenuPage from "../pages/admin/MenuPage";
 
 function Home() {
@@ -13,13 +15,9 @@ function Home() {
   if (loading) return <p className="center">Loading...</p>;
   if (!staff) return <Navigate to="/login" replace />;
 
+  // Send each staff member to their own start page
   return (
-    <Route element={<ProtectedRoute roles={["admin"]} />}>
-      <Route element={<AdminLayout />}>
-        <Route path="/admin" element={<DashboardPage />} />
-        <Route path="/admin/menu" element={<MenuPage />} />
-      </Route>
-    </Route>
+    <Navigate to={staff.role.code === "admin" ? "/admin" : "/pos"} replace />
   );
 }
 
@@ -29,11 +27,17 @@ export default function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
 
       <Route element={<ProtectedRoute roles={["admin"]} />}>
-        <Route path="/admin" element={<DashboardPage />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<DashboardPage />} />
+          <Route path="/admin/menu" element={<MenuPage />} />
+        </Route>
       </Route>
 
       <Route element={<ProtectedRoute roles={["admin", "cashier"]} />}>
-        <Route path="/pos" element={<PosPage />} />
+        <Route element={<CashierLayout />}>
+          <Route path="/pos" element={<PosPage />} />
+          <Route path="/queue" element={<QueuePage />} />
+        </Route>
       </Route>
 
       <Route path="*" element={<Home />} />

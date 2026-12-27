@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { getCategories, getMenuItems, saveMenuItem } from "../../api/menuApi";
 import CategoryPanel from "../../components/menu/CategoryPanel";
 import MenuItemForm from "../../components/menu/MenuItemForm";
@@ -77,7 +77,7 @@ export default function MenuPage() {
       </div>
 
       {error && (
-        <p className="mt-4 text-danger" role="alert">
+        <p className="mt-4 animate-shake text-danger" role="alert">
           {error}
         </p>
       )}
@@ -108,16 +108,24 @@ export default function MenuPage() {
                   <th></th>
                 </tr>
               </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.item_id} className="border-b border-latte/40">
+              <tbody className="stagger">
+                {items.map((item, index) => (
+                  <tr
+                    key={item.item_id}
+                    className="border-b border-latte/40 transition-colors hover:bg-cream/60"
+                    style={{ "--i": index } as CSSProperties}
+                  >
                     <td className="py-3">{item.code}</td>
                     <td>{item.name}</td>
                     <td>{categoryName(item.category_id)}</td>
                     <td>{formatUsd(item.base_price)}</td>
                     <td>
                       <button
-                        className="btn-light"
+                        className={`btn-light transition-colors duration-200 ${
+                          item.is_available
+                            ? "border-success/40 bg-success-light text-success hover:bg-success-light/70"
+                            : "border-danger/40 text-danger"
+                        }`}
                         onClick={() => toggleAvailable(item)}
                       >
                         {item.is_available ? "Available" : "Sold out"}

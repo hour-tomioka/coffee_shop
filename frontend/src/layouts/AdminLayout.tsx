@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 const links = [
@@ -9,6 +9,7 @@ const links = [
 
 export default function AdminLayout() {
   const { staff, logout } = useAuth();
+  const { pathname } = useLocation();
 
   return (
     <div className="min-h-screen">
@@ -22,7 +23,7 @@ export default function AdminLayout() {
               to={link.to}
               end
               className={({ isActive }) =>
-                `rounded-lg px-4 py-2 ${isActive ? "bg-coffee" : "hover:bg-coffee/50"}`
+                `rounded-lg px-4 py-2 transition-colors duration-200 ${isActive ? "bg-coffee" : "hover:bg-coffee/50"}`
               }
             >
               {link.label}
@@ -37,7 +38,10 @@ export default function AdminLayout() {
       </header>
 
       <main className="mx-auto max-w-6xl p-6">
-        <Outlet />
+        {/* A new key on each page makes it animate in */}
+        <div key={pathname} className="animate-rise">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

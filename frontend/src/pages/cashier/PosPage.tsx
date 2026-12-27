@@ -1,16 +1,31 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { Search } from "lucide-react";
+import { useOutletContext } from "react-router-dom";
 import { getCategories, getMenuItems } from "../../api/menuApi";
-import { useAuth } from "../../context/AuthContext";
+import { updateOrderStatus } from "../../api/orderApi";
+import CartPanel from "../../components/pos/CartPanel";
+import PaymentPanel from "../../components/pos/PaymentPanel";
+import PaymentSuccess from "../../components/pos/PaymentSuccess";
+import type { Order } from "../../types/order";
+import type { Transaction } from "../../types/payment";
+import CategoryCard from "../../components/pos/CategoryCard";
+import ProductCard from "../../components/pos/ProductCard";
+import type { CashierOutletContext } from "../../layouts/CashierLayout";
 import type { Category, MenuItem } from "../../types/menu";
-import { formatUsd } from "../../utils/formatCurrency";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
 export default function PosPage() {
-  const { staff, logout } = useAuth();
+  const { cart, setCart, unpaidOrder, setUnpaidOrder } =
+    useOutletContext<CashierOutletContext>();
+  // The order that was just paid. Shows "Payment successful" and the receipt.
+  const [paid, setPaid] = useState<{
+    order: Order;
+    transaction: Transaction;
+  } | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<MenuItem[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -25,70 +40,166 @@ export default function PosPage() {
   }, []);
 
   // Hidden categories are not in the list, so their items are not shown
-  const visibleItems = items.filter((item) =>
-    selectedId === null
-      ? categories.some((c) => c.category_id === item.category_id)
-      : item.category_id === selectedId,
+  const menuItems = items.filter((item) =>
+    categories.some((c) => c.category_id === item.category_id),
   );
 
-  const tabs = [{ category_id: null, name: "All" }, ...categories];
+  // A search looks in every category
+  const keyword = search.trim().toLowerCase();
+  const visibleItems = menuItems.filter((item) =>
+    keyword
+      ? item.name.toLowerCase().includes(keyword) ||
+        item.code.toLowerCase().includes(keyword)
+      : selectedId === null || item.category_id === selectedId,
+  );
+
+  const cards = [
+    { id: null, name: "All", items: menuItems },
+    ...categories.map((c) => ({
+      id: c.category_id,
+      name: c.name,
+      items: menuItems.filter((item) => item.category_id === c.category_id),
+    })),
+  ];
+
+  function selectCategory(id: number | null) {
+    setSelectedId(id);
+    setSearch("");
+  }
+
+  // Paid (cash or KHQR): empty the cart, show the success and the receipt
+  const handlePaid = useCallback(
+    (transaction: Transaction) => {
+      if (unpaidOrder) setPaid({ order: unpaidOrder, transaction });
+      setUnpaidOrder(null);
+      setCart([]);
+    },
+    [unpaidOrder, setCart, setUnpaidOrder],
+  );
+
+  // Back to the cart: cancel the unpaid order, keep the cart to change it
+  async function handleBackToCart() {
+    if (!unpaidOrder) return;
+    await updateOrderStatus(unpaidOrder.order_id, "cancelled");
+    setUnpaidOrder(null);
+  }
+
+  function addToCart(item: MenuItem) {
+    // The order is already saved, so the cart cannot change during payment
+    if (unpaidOrder) return;
+    // Clicking an item after a payment starts the next order
+    setPaid(null);
+    setCart((lines) => {
+      const exists = lines.some((line) => line.item.item_id === item.item_id);
+      if (!exists) return [...lines, { item, quantity: 1 }];
+
+      return lines.map((line) =>
+        line.item.item_id === item.item_id
+          ? { ...line, quantity: Math.min(line.quantity + 1, 99) }
+          : line,
+      );
+    });
+  }
+
+  function changeQuantity(itemId: number, quantity: number) {
+    setCart((lines) =>
+      quantity < 1
+        ? lines.filter((line) => line.item.item_id !== itemId)
+        : lines.map((line) =>
+            line.item.item_id === itemId ? { ...line, quantity } : line,
+          ),
+    );
+  }
 
   return (
-    <div className="min-h-screen">
-      <header className="flex flex-wrap items-center gap-4 bg-espresso px-6 py-3 text-white">
-        <strong className="text-lg">Coffee Shop POS</strong>
-        {staff?.role.code === "admin" && <Link to="/admin">Back to Admin</Link>}
-        <span className="ml-auto">{staff?.full_name}</span>
-        <button className="btn" onClick={logout}>
-          Log out
-        </button>
-      </header>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <section className="min-w-0">
+        <label className="relative block">
+          <Search
+            className="absolute top-1/2 left-5 -translate-y-1/2"
+            size={20}
+            aria-hidden
+          />
+          <input
+            className="input py-4 pl-13"
+            type="search"
+            aria-label="Search the menu"
+            placeholder="Search by name or code"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
 
-      <main className="p-6">
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab.category_id ?? "all"}
-              className={selectedId === tab.category_id ? "btn" : "btn-light"}
-              onClick={() => setSelectedId(tab.category_id)}
-            >
-              {tab.name}
-            </button>
+        <div className="mt-4 flex gap-4 overflow-x-auto p-1">
+          {cards.map((card) => (
+            <CategoryCard
+              key={card.id ?? "all"}
+              name={card.name}
+              itemCount={card.items.length}
+              soldOutCount={
+                card.items.filter((item) => !item.is_available).length
+              }
+              kind={
+                card.id === null ? "all" : (card.items[0]?.item_type ?? "drink")
+              }
+              selected={!keyword && selectedId === card.id}
+              onClick={() => selectCategory(card.id)}
+            />
           ))}
         </div>
 
         {loading && <p className="mt-6">Loading...</p>}
         {error && (
-          <p className="mt-6 text-danger" role="alert">
+          <p className="mt-6 animate-shake text-danger" role="alert">
             {error}
           </p>
         )}
+        {!loading && !error && visibleItems.length === 0 && (
+          <p className="mt-6">No items found.</p>
+        )}
 
-        <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-          {visibleItems.map((item) => (
-            <article
+        <div
+          // A new key replays the animation when the category changes or a search starts
+          key={`${selectedId}-${keyword ? "search" : "all"}`}
+          className={`stagger mt-4 grid grid-cols-2 gap-4 transition-opacity duration-300 md:grid-cols-3 xl:grid-cols-4 ${
+            unpaidOrder ? "pointer-events-none opacity-50" : ""
+          }`}
+          aria-disabled={unpaidOrder ? true : undefined}
+        >
+          {visibleItems.map((item, index) => (
+            <div
               key={item.item_id}
-              className={`rounded-xl bg-white p-4 ${item.is_available ? "" : "opacity-50"}`}
+              className="grid"
+              style={{ "--i": index } as CSSProperties}
             >
-              {item.picture_url ? (
-                <img
-                  className="h-28 w-full rounded-lg object-cover"
-                  src={item.picture_url}
-                  alt={item.name}
-                />
-              ) : (
-                <div className="grid h-28 place-items-center rounded-lg bg-cream text-4xl">
-                  {item.item_type === "drink" ? "☕" : "🥐"}
-                </div>
-              )}
-              <h2 className="mt-3 font-bold">{item.name}</h2>
-              <p>
-                {item.is_available ? formatUsd(item.base_price) : "Sold out"}
-              </p>
-            </article>
+              <ProductCard item={item} onAdd={addToCart} />
+            </div>
           ))}
         </div>
-      </main>
+      </section>
+
+      {unpaidOrder ? (
+        <PaymentPanel
+          key={unpaidOrder.order_id}
+          order={unpaidOrder}
+          onPaid={handlePaid}
+          onBack={handleBackToCart}
+        />
+      ) : paid ? (
+        <PaymentSuccess
+          key={paid.order.order_id}
+          order={paid.order}
+          transaction={paid.transaction}
+          onNewOrder={() => setPaid(null)}
+        />
+      ) : (
+        <CartPanel
+          cart={cart}
+          onChangeQuantity={changeQuantity}
+          onClear={() => setCart([])}
+          onPlaced={setUnpaidOrder}
+        />
+      )}
     </div>
   );
 }

@@ -24,6 +24,17 @@ export async function saveCategory(input: CategoryInput, id?: number) {
   return data;
 }
 
+// Upload a photo file. Returns the link to save in picture_url.
+export async function uploadMenuImage(file: File) {
+  const body = new FormData();
+  body.append("image", file);
+  const { data } = await api.post<{ url: string }>(
+    "/menu-items/upload-image",
+    body,
+  );
+  return data.url;
+}
+
 export async function saveMenuItem(input: MenuItemInput, id?: number) {
   const { data } = id
     ? await api.put<MenuItem>(`/menu-items/${id}`, input)

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { saveMenuItem } from "../../api/menuApi";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { ImageUp, Link, X } from "lucide-react";
+import { saveMenuItem, uploadMenuImage } from "../../api/menuApi";
 import type {
   Category,
   ItemType,
@@ -7,6 +8,17 @@ import type {
   MenuItemInput,
 } from "../../types/menu";
 import { getErrorMessage } from "../../utils/getErrorMessage";
+
+// Same limits as the server
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+
+type PictureMode = "upload" | "link";
+
+const pictureModes = [
+  { value: "upload", label: "Upload photo", icon: ImageUp },
+  { value: "link", label: "Image link", icon: Link },
+] as const;
 
 interface Props {
   item: MenuItem | null;
@@ -33,9 +45,42 @@ export default function MenuItemForm({
   });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  // An item with a link from another website opens on the link tab
+  const [pictureMode, setPictureMode] = useState<PictureMode>(
+    item?.picture_url && !item.picture_url.includes("/storage/menu-items/")
+      ? "link"
+      : "upload",
+  );
 
   function change(values: Partial<MenuItemInput>) {
     setForm((current) => ({ ...current, ...values }));
+  }
+
+  async function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // So the same file can be chosen again
+    if (!file) return;
+
+    // Check here first so the admin does not wait for a server error
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setError("Please choose a JPG, PNG or WebP photo.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setError("The photo must be 2 MB or smaller.");
+      return;
+    }
+
+    setUploading(true);
+    setError("");
+    try {
+      change({ picture_url: await uploadMenuImage(file) });
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setUploading(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -51,7 +96,10 @@ export default function MenuItemForm({
   }
 
   return (
-    <form className="card grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+    <form
+      className="card grid animate-rise gap-4 shadow-lg shadow-coffee/10 sm:grid-cols-2"
+      onSubmit={handleSubmit}
+    >
       <h2 className="text-xl font-bold sm:col-span-2">
         {item ? "Edit item" : "New item"}
       </h2>
@@ -133,24 +181,82 @@ export default function MenuItemForm({
         />
       </label>
 
-      <label className="sm:col-span-2">
-        Picture link (optional)
-        <input
-          className="input"
-          type="url"
-          value={form.picture_url ?? ""}
-          onChange={(e) => change({ picture_url: e.target.value || null })}
-        />
-      </label>
+      <fieldset className="grid gap-3 sm:col-span-2">
+        <legend className="mb-2">Picture (optional)</legend>
+
+        <div className="grid grid-cols-2 rounded-full border border-coffee sm:w-96">
+          {pictureModes.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              className={`flex cursor-pointer items-center justify-center gap-2 rounded-full py-2.5 font-semibold transition-colors duration-200 ${
+                pictureMode === value ? "bg-coffee text-white" : ""
+              }`}
+              onClick={() => setPictureMode(value)}
+              aria-pressed={pictureMode === value}
+            >
+              <Icon size={18} aria-hidden />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {pictureMode === "upload" ? (
+          <label className="flex cursor-pointer items-center gap-3 rounded-3xl border-2 border-dashed border-latte bg-white px-5 py-4 hover:border-coffee has-disabled:cursor-wait has-disabled:opacity-60">
+            <ImageUp className="shrink-0 text-coffee" size={28} aria-hidden />
+            <span>
+              <strong className="block">
+                {uploading ? "Uploading..." : "Choose a photo"}
+              </strong>
+              <span className="text-sm">JPG, PNG or WebP, up to 2 MB</span>
+            </span>
+            <input
+              className="sr-only"
+              type="file"
+              accept={IMAGE_TYPES.join(",")}
+              onChange={handleFileChange}
+              disabled={uploading}
+            />
+          </label>
+        ) : (
+          <input
+            className="input"
+            type="url"
+            aria-label="Image link"
+            placeholder="https://example.com/latte.jpg"
+            value={form.picture_url ?? ""}
+            onChange={(e) => change({ picture_url: e.target.value || null })}
+            maxLength={255}
+          />
+        )}
+
+        {form.picture_url && (
+          <div className="flex items-center gap-4">
+            <img
+              className="size-24 rounded-2xl border border-latte bg-white object-contain"
+              src={form.picture_url}
+              alt="Picture preview"
+            />
+            <button
+              type="button"
+              className="btn-light flex items-center gap-2"
+              onClick={() => change({ picture_url: null })}
+            >
+              <X size={16} aria-hidden />
+              Remove picture
+            </button>
+          </div>
+        )}
+      </fieldset>
 
       {error && (
-        <p className="text-danger sm:col-span-2" role="alert">
+        <p className="animate-shake text-danger sm:col-span-2" role="alert">
           {error}
         </p>
       )}
 
       <div className="flex gap-2 sm:col-span-2">
-        <button className="btn" type="submit" disabled={saving}>
+        <button className="btn" type="submit" disabled={saving || uploading}>
           {saving ? "Saving..." : "Save"}
         </button>
         <button className="btn-light" type="button" onClick={onCancel}>
