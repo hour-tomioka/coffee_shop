@@ -52,7 +52,7 @@ export default function PaymentSuccess({
   }
 
   return (
-    <aside className="card flex animate-slide-in flex-col p-5 lg:sticky lg:top-6 lg:h-[calc(100vh-8.5rem)]">
+    <aside className="card flex animate-slide-in flex-col p-5 md:h-[calc(100dvh-8.5rem)]">
       <div
         className="rounded-3xl bg-success-light px-4 py-5 text-center text-success"
         role="status"

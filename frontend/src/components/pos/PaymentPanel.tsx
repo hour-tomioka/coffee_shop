@@ -63,7 +63,7 @@ export default function PaymentPanel({ order, onPaid, onBack }: Props) {
   }
 
   return (
-    <aside className="card flex animate-slide-in flex-col p-5 lg:sticky lg:top-6 lg:min-h-[calc(100vh-8.5rem)]">
+    <aside className="card flex animate-slide-in flex-col p-5 md:min-h-[calc(100dvh-8.5rem)]">
       <div className="flex min-h-11 items-center gap-3">
         <button
           className="grid size-11 cursor-pointer place-items-center rounded-full border border-latte hover:bg-cream"

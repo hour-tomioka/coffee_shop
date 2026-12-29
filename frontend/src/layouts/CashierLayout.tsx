@@ -43,13 +43,13 @@ export default function CashierLayout() {
   const onCashierScreen = links.some((link) => link.to === pathname);
 
   const tabs = (
-    <nav className="flex gap-1 rounded-full bg-white p-1">
+    <nav className="order-last flex w-full gap-1 rounded-full bg-white p-1 sm:order-none sm:w-auto">
       {links.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
           className={({ isActive }) =>
-            `flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold transition-colors duration-200 ${
+            `flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2.5 font-semibold whitespace-nowrap transition-colors duration-200 sm:flex-none sm:px-5 ${
               isActive ? "bg-coffee text-white" : "hover:bg-cream"
             }`
           }
@@ -63,7 +63,9 @@ export default function CashierLayout() {
 
   const page = (
     <main
-      className={isAdmin && !onCashierScreen ? "mx-auto max-w-7xl" : "mt-6"}
+      className={
+        isAdmin && !onCashierScreen ? "mx-auto max-w-7xl" : "mt-4 sm:mt-6"
+      }
     >
       {/* A new key on each page makes it animate in */}
       <div key={pathname} className="animate-rise">
@@ -78,7 +80,7 @@ export default function CashierLayout() {
       <AdminShell>
         <div className="p-4 lg:p-6">
           {onCashierScreen && (
-            <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <header className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-6">
               <div>
                 <strong className="block text-lg leading-tight">
                   Cashier screen
@@ -95,14 +97,14 @@ export default function CashierLayout() {
   }
 
   return (
-    <div className="min-h-screen p-4 lg:p-6 print:hidden">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className="min-h-screen p-3 sm:p-4 lg:p-6 print:hidden">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-3 sm:gap-x-6">
         <div className="flex items-center gap-3">
-          <span className="grid size-12 place-items-center rounded-full bg-coffee text-white">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-coffee text-white sm:size-12">
             <Coffee aria-hidden />
           </span>
           <div>
-            <strong className="block text-lg leading-tight">
+            <strong className="block leading-tight sm:text-lg">
               Coffee Shop POS
             </strong>
             <span className="text-sm">{today}</span>
@@ -111,13 +113,14 @@ export default function CashierLayout() {
 
         {tabs}
 
-        <div className="ml-auto flex items-center gap-3 rounded-full bg-white p-1.5">
+        <div className="ml-auto flex items-center gap-1 rounded-full bg-white p-1.5 sm:gap-3">
           <Avatar
             name={staff?.full_name}
             photoUrl={staff?.photo_url}
             size="lg"
           />
-          <div className="leading-tight">
+          {/* The name hides on small screens; the photo stays */}
+          <div className="hidden pr-1 leading-tight md:block">
             <strong className="block">{staff?.full_name}</strong>
             <span className="text-sm">{staff?.role.name}</span>
           </div>

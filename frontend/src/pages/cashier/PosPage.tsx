@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
-import { Search } from "lucide-react";
+import { ChevronDown, Search, ShoppingBag } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 import { getCategories, getMenuItems } from "../../api/menuApi";
 import { updateOrderStatus } from "../../api/orderApi";
@@ -12,6 +12,7 @@ import CategoryCard from "../../components/pos/CategoryCard";
 import ProductCard from "../../components/pos/ProductCard";
 import type { CashierOutletContext } from "../../layouts/CashierLayout";
 import type { Category, MenuItem } from "../../types/menu";
+import { formatCents, toCents } from "../../utils/formatCurrency";
 import { getErrorMessage } from "../../utils/getErrorMessage";
 
 export default function PosPage() {
@@ -28,6 +29,39 @@ export default function PosPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Phones: the order panel is a sheet that slides up from the bottom
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // While paying or after paying, the panel must stay in view
+  const showSheet = sheetOpen || unpaidOrder !== null || paid !== null;
+  const cartOnly = !unpaidOrder && !paid;
+
+  // Phones: stop the menu behind the sheet from scrolling
+  useEffect(() => {
+    if (!showSheet || !window.matchMedia("(max-width: 47.99rem)").matches) {
+      return;
+    }
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = before;
+    };
+  }, [showSheet]);
+
+  // Escape closes the sheet (only the cart: payment must finish or go back)
+  useEffect(() => {
+    if (!sheetOpen || !cartOnly) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSheetOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheetOpen, cartOnly]);
+
+  function closeSheet() {
+    if (unpaidOrder) return;
+    setPaid(null);
+    setSheetOpen(false);
+  }
 
   useEffect(() => {
     Promise.all([getCategories(), getMenuItems()])
@@ -61,6 +95,13 @@ export default function PosPage() {
       items: menuItems.filter((item) => item.category_id === c.category_id),
     })),
   ];
+
+  const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  // Only for the bar on phones. The server works out the real total.
+  const cartCents = cart.reduce(
+    (sum, line) => sum + toCents(line.item.base_price) * line.quantity,
+    0,
+  );
 
   function selectCategory(id: number | null) {
     setSelectedId(id);
@@ -112,8 +153,10 @@ export default function PosPage() {
   }
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-      <section className="min-w-0">
+    // Phones: one column and the order in a sheet. Tablets and up: side by side.
+    <div className="grid items-start gap-6 pb-24 md:grid-cols-[minmax(0,1fr)_320px] md:pb-0 xl:grid-cols-[minmax(0,1fr)_380px]">
+      {/* The product grid fits its own width, so it works with or without the side menu */}
+      <section className="@container min-w-0">
         <label className="relative block">
           <Search
             className="absolute top-1/2 left-5 -translate-y-1/2"
@@ -121,7 +164,7 @@ export default function PosPage() {
             aria-hidden
           />
           <input
-            className="input py-4 pl-13"
+            className="input py-3 pl-13 sm:py-4"
             type="search"
             aria-label="Search the menu"
             placeholder="Search by name or code"
@@ -130,7 +173,7 @@ export default function PosPage() {
           />
         </label>
 
-        <div className="mt-4 flex gap-4 overflow-x-auto p-1">
+        <div className="mt-4 flex snap-x gap-3 overflow-x-auto p-1 sm:gap-4">
           {cards.map((card) => (
             <CategoryCard
               key={card.id ?? "all"}
@@ -161,7 +204,7 @@ export default function PosPage() {
         <div
           // A new key replays the animation when the category changes or a search starts
           key={`${selectedId}-${keyword ? "search" : "all"}`}
-          className={`stagger mt-4 grid grid-cols-2 gap-4 transition-opacity duration-300 md:grid-cols-3 xl:grid-cols-4 ${
+          className={`stagger mt-4 grid grid-cols-2 gap-3 transition-opacity duration-300 @md:gap-4 @xl:grid-cols-3 @3xl:grid-cols-4 @6xl:grid-cols-5 ${
             unpaidOrder ? "pointer-events-none opacity-50" : ""
           }`}
           aria-disabled={unpaidOrder ? true : undefined}
@@ -178,27 +221,78 @@ export default function PosPage() {
         </div>
       </section>
 
-      {unpaidOrder ? (
-        <PaymentPanel
-          key={unpaidOrder.order_id}
-          order={unpaidOrder}
-          onPaid={handlePaid}
-          onBack={handleBackToCart}
+      {/* Phones: dark background behind the sheet */}
+      {showSheet && (
+        <div
+          className="fixed inset-0 z-40 animate-fade-in bg-espresso/50 md:hidden"
+          onClick={closeSheet}
+          aria-hidden
         />
-      ) : paid ? (
-        <PaymentSuccess
-          key={paid.order.order_id}
-          order={paid.order}
-          transaction={paid.transaction}
-          onNewOrder={() => setPaid(null)}
-        />
-      ) : (
-        <CartPanel
-          cart={cart}
-          onChangeQuantity={changeQuantity}
-          onClear={() => setCart([])}
-          onPlaced={setUnpaidOrder}
-        />
+      )}
+
+      <div
+        className={`fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto overscroll-contain p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] transition-[translate,visibility] duration-300 ease-out md:visible md:sticky md:top-6 md:z-auto md:max-h-none md:translate-none md:overflow-visible md:p-0 md:transition-none ${
+          showSheet ? "translate-y-0" : "invisible translate-y-full"
+        }`}
+      >
+        {cartOnly && (
+          <div className="flex justify-center pb-2 md:hidden">
+            <button
+              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-sm font-semibold shadow-md active:scale-95"
+              onClick={closeSheet}
+            >
+              <ChevronDown size={16} aria-hidden />
+              Back to menu
+            </button>
+          </div>
+        )}
+        {unpaidOrder ? (
+          <PaymentPanel
+            key={unpaidOrder.order_id}
+            order={unpaidOrder}
+            onPaid={handlePaid}
+            onBack={handleBackToCart}
+          />
+        ) : paid ? (
+          <PaymentSuccess
+            key={paid.order.order_id}
+            order={paid.order}
+            transaction={paid.transaction}
+            onNewOrder={closeSheet}
+          />
+        ) : (
+          <CartPanel
+            cart={cart}
+            onChangeQuantity={changeQuantity}
+            onClear={() => setCart([])}
+            onPlaced={setUnpaidOrder}
+          />
+        )}
+      </div>
+
+      {/* Phones: the order total stays at the bottom. Tap it to open the order. */}
+      {!showSheet && (
+        <div className="fixed inset-x-0 bottom-0 z-30 animate-rise p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <button
+            className="btn flex w-full items-center justify-between gap-3 py-4 shadow-xl shadow-espresso/20"
+            onClick={() => setSheetOpen(true)}
+          >
+            <span className="flex items-center gap-3">
+              {/* The key makes the number pop when an item is added */}
+              <span
+                key={itemCount}
+                className="grid size-8 animate-pop place-items-center rounded-full bg-white text-sm font-bold text-coffee"
+              >
+                {itemCount}
+              </span>
+              View order
+            </span>
+            <span className="flex items-center gap-2 font-bold">
+              {formatCents(cartCents)}
+              <ShoppingBag size={18} aria-hidden />
+            </span>
+          </button>
+        </div>
       )}
     </div>
   );

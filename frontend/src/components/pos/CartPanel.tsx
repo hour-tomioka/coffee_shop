@@ -53,7 +53,7 @@ export default function CartPanel({
   }
 
   return (
-    <aside className="card flex animate-slide-in flex-col p-5 lg:sticky lg:top-6 lg:h-[calc(100vh-8.5rem)]">
+    <aside className="card flex animate-slide-in flex-col p-5 md:h-[calc(100dvh-8.5rem)]">
       <div className="flex min-h-11 items-center justify-between">
         <h2 className="text-xl font-bold">Current order</h2>
         {cart.length > 0 && (
@@ -84,7 +84,7 @@ export default function CartPanel({
         ))}
       </div>
 
-      <ul className="mt-5 min-h-40 flex-1 divide-y divide-latte/50 overflow-y-auto rounded-3xl border border-latte px-4">
+      <ul className="mt-5 min-h-32 flex-1 divide-y divide-latte/50 overflow-y-auto rounded-3xl border border-latte px-4">
         {cart.length === 0 && (
           <li className="py-8 text-center">
             {notice ?? "Click an item to add it."}
@@ -140,7 +140,7 @@ export default function CartPanel({
       )}
 
       <button
-        className="btn mt-4 flex items-center justify-center gap-3 py-4"
+        className="btn mt-4 flex items-center justify-center gap-3 py-4 md:py-3.5 xl:py-4"
         onClick={handlePlaceOrder}
         disabled={cart.length === 0 || sending}
       >

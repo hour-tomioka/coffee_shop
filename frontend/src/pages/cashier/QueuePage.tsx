@@ -51,6 +51,8 @@ export default function QueuePage() {
   const [busyId, setBusyId] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [reloadKey, setReloadKey] = useState(0);
+  // Phones and small tablets show one column at a time
+  const [activeColumn, setActiveColumn] = useState<Column["status"]>("new");
 
   useEffect(() => {
     let active = true;
@@ -127,10 +129,48 @@ export default function QueuePage() {
         </p>
       )}
 
+      {/* Phones and small tablets: tabs to pick a column. Big screens show all three. */}
+      {!loading && (
+        <nav
+          className="sticky top-2 z-20 mt-5 grid grid-cols-3 gap-1 rounded-full bg-white p-1 shadow-sm lg:hidden"
+          aria-label="Queue columns"
+        >
+          {columns.map(({ status, title, icon: Icon }) => {
+            const count = orders.filter((o) => o.status === status).length;
+            const active = activeColumn === status;
+            return (
+              <button
+                key={status}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 py-2.5 text-sm font-semibold transition-colors duration-200 sm:text-base ${
+                  active
+                    ? status === "ready"
+                      ? "bg-success text-white"
+                      : "bg-coffee text-white"
+                    : "hover:bg-cream"
+                }`}
+                onClick={() => setActiveColumn(status)}
+                aria-pressed={active}
+              >
+                <Icon size={16} className="hidden sm:block" aria-hidden />
+                {title}
+                <span
+                  key={count}
+                  className={`grid size-6 animate-pop place-items-center rounded-full text-xs font-bold ${
+                    active ? "bg-white text-espresso" : "bg-cream"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
+
       {loading ? (
         <p className="mt-6">Loading...</p>
       ) : (
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
+        <div className="mt-4 grid items-start gap-6 lg:mt-6 lg:grid-cols-3">
           {columns.map((column) => {
             const list = orders.filter((o) => o.status === column.status);
             const Icon = column.icon;
@@ -138,7 +178,9 @@ export default function QueuePage() {
             return (
               <section
                 key={column.status}
-                className="rounded-3xl bg-white/60 p-4"
+                className={`rounded-3xl bg-white/60 p-3 sm:p-4 lg:block ${
+                  activeColumn === column.status ? "animate-fade-in" : "hidden"
+                }`}
                 aria-labelledby={`queue-${column.status}`}
               >
                 <header className="flex items-center gap-3 px-2 pb-4">
@@ -174,7 +216,7 @@ export default function QueuePage() {
                 )}
 
                 {/* Cards rise in, also when an order moves to this column */}
-                <ul className="stagger grid gap-4">
+                <ul className="stagger grid gap-4 md:grid-cols-2 lg:grid-cols-1">
                   {list.map((order, index) => (
                     <li
                       key={order.order_id}
